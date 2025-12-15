@@ -3,125 +3,89 @@
 //
 
 #include <iostream>
+#include <string>
+#include <vector>
 #include <fstream>
-#include <iomanip>
-#include <cctype>
 
 using namespace std;
 
-
-const int NUM_QUESTIONS = 20;
-
-void getAnswers(const string& filename, char answers[]);
-int gradeExam(const char key[], const char student[],
-	int missedQuestions[], char missedPairs[][2]);
-void writeReport(const int missedQuestions[], const char missedPairs[][2], int numMissed);
-
+void getTeams(const string& filename, vector<string>& teams);
+int findWinner(const string& team, const vector<string>& winners);
 
 int main()
 {
 
-    char key[NUM_QUESTIONS];
-    char student[NUM_QUESTIONS];
 
-    int missedQuestions[NUM_QUESTIONS];
-    char missedPairs[NUM_QUESTIONS][2];
+	vector<string> teams;
+	vector<string> winners;
 
-	getAnswers("CorrectAnswers.txt", key); // Read the answer key
-	getAnswers("StudentAnswers.txt", student); // Read the student's answers
+	getTeams("Teams.txt", teams);
+	getTeams("WorldSeriesWinners.txt", winners);
 
-    int numMissed = gradeExam(key, student, missedQuestions, missedPairs);
-    writeReport(missedQuestions, missedPairs, numMissed);
+	cout << "Teams that have won the World Series at lease once. \n";
 
-    return 0;
+	for (const string& t : teams) {
+		cout << t << "\n";
 
 
+	}
 
+	cout << "--------------------------------\n";
+
+	string userTeam;
+	cout << "Enter a team name to see how many World Series wins (1903-2012). \n";
+	cout << "Type \"quit\" to stop.\n\n";
+
+	cout << "Team Name: ";
+	getline(cin, userTeam);
+
+	while (userTeam != "quit") {
+		int count = findWinner(userTeam, winners);
+
+		cout << userTeam << " won the World Series " << count << " time(s) from 1903 to 2012.\n\n";
+
+		cout << "team name (or \"quit\"): ";
+		getline(cin, userTeam);
+	}
+
+	cout << "Thank you for using the World Series winner checker. Goodbye!\n";
+
+
+
+	return 0;
 }
 
-void getAnswers(const string& filename, char answers[])
-{
-  ifstream inputFile(filename);
+	void getTeams(const string& filename, vector<string>&teams)
+	{
+		ifstream inputFile(filename);
 
-    
-        if (!inputFile)
-        {
-               cerr << "Error opening file: " << filename << endl;
-               exit(1);
-        }
-    
+		if (!inputFile) 
+		{
+			cerr << "Error opening file: " << filename << endl;
+			exit(1);
+		}
 
-        char ans;
-        int i = 0;
+		string name;
+		while (getline(inputFile, name)) 
+		{
+			if (!name.empty()) 
+			{
+				teams.push_back(name);
+			}
+		}
+		inputFile.close();
+	}
 
-        while (i < NUM_QUESTIONS && (inputFile >> ans))
-        {
-           ans = toupper(static_cast<unsigned char>(ans));
-           answers[i] = ans;
-            i++;
-        }
-
-            if (i < NUM_QUESTIONS)
-            {
-                cerr << "Error: Not enough answers in file: " << filename << endl;
-                exit(1);
-            }
-
-                inputFile.close();
-}
-
-int gradeExam(const char key[], const char student[],
-    int missedQuestions[], char missedPairs[][2])
-{
-    int numMissed = 0;
-    for (int i = 0; i < NUM_QUESTIONS; i++)
-    {
-        if (student[i] != key[i])
-        {
-            missedQuestions[numMissed] = i + 1;
-            missedPairs[numMissed][0] = key[i];
-            missedPairs[numMissed][1] = student[i];
-            numMissed++;
-        }
-    }
-    return numMissed;
-} 
-
-void writeReport(const int missedQuestions[], const char missedPairs[][2], int numMissed)
-{
-	int numCorrect = NUM_QUESTIONS - numMissed;
-	double percent = (static_cast<double>(numCorrect) / NUM_QUESTIONS) * 100.0;
-	bool passed = (percent >= 70.0);
-
-	cout << "-------------------------EXAM REPORT-------------------------" << endl;
-    cout << "Correct Answers : " << numCorrect << "/" << NUM_QUESTIONS << "\n";
-	cout << "Missed Answers  : " << numMissed << "\n";
-	cout << fixed << setprecision(2);
-	cout << "Percentage      : " << percent << "%\n";
-	cout << "Result          : " << (passed ? "Passed" : "Failed") << "\n";
-	cout << "------------------------------------------------------------" << endl;
-
-    if (numMissed == 0)
-    {
-		cout << "Congratulations! You answered all questions correctly." << endl;
-		return;
-
-    }
-
-    cout << " --------------------------------------\n";
-
-    for (int i = 0; i < numMissed; i++)
-    {
-        cout << left << setw(12) << missedQuestions[i]
-			<< setw(16) << missedPairs[i][0]
-			<< setw(16) << missedPairs[i][1] << "\n";
-        }
-	cout << " --------------------------------------\n";
-
-
-    
-}
-
-
+	int findWinner(const string& team, const vector<string>& winners) 
+	{
+		int count = 0;
+		
+		for (const string& winner : winners) {
+			if (winner == team) {
+				count++;
+			}
+		}
+		return count;
+	}
 
 
