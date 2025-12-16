@@ -1,6 +1,5 @@
 // Chapter 7 Programming Project.cpp : This file contains the 'main' function. Program execution begins and ends there
-// 
-//
+// This program grades a multiple-choice exam by comparing a student's answers to an answer key.
 
 #include <iostream>
 #include <fstream>
