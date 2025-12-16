@@ -3,123 +3,188 @@
 //
 
 #include <iostream>
-#include <fstream>
-#include <iomanip>
-#include <cctype>
-
+#include <limits>
+#include <cmath>
 using namespace std;
 
+const int SIZE = 3;
+enum BoardState { PLAY, TIE, X_WIN, O_WIN };
+enum WinnerCheck { SPACE_LEFT, NO_SPACE, WINNER };
 
-const int NUM_QUESTIONS = 20;
-
-void getAnswers(const string& filename, char answers[]);
-int gradeExam(const char key[], const char student[],
-	int missedQuestions[], char missedPairs[][2]);
-void writeReport(const int missedQuestions[], const char missedPairs[][2], int numMissed);
-
+void initiliazeBoard(char board[SIZE][SIZE]);
+void displayBoard(const char board[SIZE][SIZE]);
+void placeToken(char token, char board[SIZE][SIZE]);
+void getLocation(int& row, int& col, const char board[SIZE][SIZE]);
+BoardState getBoardState(char token, const char board[SIZE][SIZE]);
+WinnerCheck checkForWinner(char token, const char board[SIZE][SIZE]);
 
 int main()
 {
 
-    char key[NUM_QUESTIONS];
-    char student[NUM_QUESTIONS];
+	char board[SIZE][SIZE];
+	char player1_token = 'X';
+	char player2_token = 'O';
 
-    int missedQuestions[NUM_QUESTIONS];
-    char missedPairs[NUM_QUESTIONS][2];
+	initiliazeBoard(board);
+	BoardState boardState = PLAY;
 
-	getAnswers("CorrectAnswers.txt", key); // Read the answer key
-	getAnswers("StudentAnswers.txt", student); // Read the student's answers
+	displayBoard(board);
 
-    int numMissed = gradeExam(key, student, missedQuestions, missedPairs);
-    writeReport(missedQuestions, missedPairs, numMissed);
+	while (boardState == PLAY) {
+		cout << "\nPlayer 1 (X) turn.\n";
+		placeToken(player1_token, board);
+		displayBoard(board);
 
-    return 0;
+		boardState = getBoardState(player1_token, board);
+		if (boardState == X_WIN || boardState == TIE) break;
 
+		cout << "\nPlayer 2 (O) turn.\n";
+		placeToken(player2_token, board);
+		displayBoard(board);
+
+		boardState = getBoardState(player2_token, board);
+
+	}
+
+	cout << "\n==============================\n";
+	if (boardState == X_WIN) {
+		cout << "PLayer 1 (X) WINS ! \n";
+	}
+	else if (boardState == O_WIN) {
+		cout << "PLayer 2 (O) WINS ! \n";
+
+	}
+	else {
+		cout << "IT'S A TIE ! \n";
+	}
+	cout << "==============================\n";
+
+	return 0;
 
 
 }
 
-void getAnswers(const string& filename, char answers[])
-{
-  ifstream inputFile(filename);
-
-    
-        if (!inputFile)
-        {
-               cerr << "Error opening file: " << filename << endl;
-               exit(1);
-        }
-    
-
-        char ans;
-        int i = 0;
-
-        while (i < NUM_QUESTIONS && (inputFile >> ans))
-        {
-           ans = toupper(static_cast<unsigned char>(ans));
-           answers[i] = ans;
-            i++;
-        }
-
-            if (i < NUM_QUESTIONS)
-            {
-                cerr << "Error: Not enough answers in file: " << filename << endl;
-                exit(1);
-            }
-
-                inputFile.close();
+void initiliazeBoard(char board[SIZE][SIZE]) {
+	for (int r = 0; r < SIZE; r++) {
+		for (int c = 0; c < SIZE; c++) {
+			board[r][c] = '*';
+		}
+	}
 }
 
-int gradeExam(const char key[], const char student[],
-    int missedQuestions[], char missedPairs[][2])
-{
-    int numMissed = 0;
-    for (int i = 0; i < NUM_QUESTIONS; i++)
-    {
-        if (student[i] != key[i])
-        {
-            missedQuestions[numMissed] = i + 1;
-            missedPairs[numMissed][0] = key[i];
-            missedPairs[numMissed][1] = student[i];
-            numMissed++;
-        }
-    }
-    return numMissed;
-} 
+void displayBoard(const char board[SIZE][SIZE]){
+	cout << "\n    1     2    3\n";
+	cout << "   ----+----+----\n";
+	for (int r = 0; r < SIZE; r++) {
+		cout << (r + 1) << " | ";
+		for (int c = 0; c < SIZE; c++) {
+			cout << " " << board[r][c] << " | ";
 
-void writeReport(const int missedQuestions[], const char missedPairs[][2], int numMissed)
-{
-	int numCorrect = NUM_QUESTIONS - numMissed;
-	double percent = (static_cast<double>(numCorrect) / NUM_QUESTIONS) * 100.0;
-	bool passed = (percent >= 70.0);
+		}
+		cout << "\n   ----+----+----\n";
 
-	cout << "-------------------------EXAM REPORT-------------------------" << endl;
-    cout << "Correct Answers : " << numCorrect << "/" << NUM_QUESTIONS << "\n";
-	cout << "Missed Answers  : " << numMissed << "\n";
-	cout << fixed << setprecision(2);
-	cout << "Percentage      : " << percent << "%\n";
-	cout << "Result          : " << (passed ? "Passed" : "Failed") << "\n";
-	cout << "------------------------------------------------------------" << endl;
+	}
+}
 
-    if (numMissed == 0)
-    {
-		cout << "Congratulations! You answered all questions correctly." << endl;
+void placeToken(char token, char board[SIZE][SIZE]) {
+	int row, col;
+	getLocation(row, col, board);
+	board[row][col] = token;
+}
+
+void getLocation(int &row, int &col, const char board[SIZE][SIZE]){
+	while (true) {
+		cout << "Enter row (1-3): ";
+		if (!(cin >> row)) {
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << "Invalid input. Please enter a number between 1 and 3.\n";
+			continue;
+
+		}
+
+		cout << "Enter column (1-3): ";
+		if (!(cin >> col)) {
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << "Invalid input. Please enter a number between 1 and 3.\n";
+			continue;
+		}
+
+		row -= 1;
+		col -= 1;
+
+		if (row < 0 || row >= SIZE || col < 0 || col >= SIZE) {
+			cout << "Invalid input. Please enter numbers between 1 and 3.\n";
+			continue;
+		}
+		if (board[row][col] != '*') {
+			cout << "That space is already taken. Please choose another.\n";
+			continue;
+		}
+
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
 		return;
+		
+	}
+}
 
-    }
+BoardState getBoardState(char token, const char board[SIZE][SIZE]) {
+	WinnerCheck state = checkForWinner(token, board);
 
-    cout << " --------------------------------------\n";
+	if (state == WINNER) {
+		return (token == 'X') ? X_WIN : O_WIN;
+		
+	} else if (state == NO_SPACE) {
+		return TIE;
+	}
+	else {
 
-    for (int i = 0; i < numMissed; i++)
-    {
-        cout << left << setw(12) << missedQuestions[i]
-			<< setw(16) << missedPairs[i][0]
-			<< setw(16) << missedPairs[i][1] << "\n";
-        }
-	cout << " --------------------------------------\n";
+		return PLAY;
+	}
+}
 
+WinnerCheck checkForWinner(char token, const char board[SIZE][SIZE]) {
 
-    
+	for (int r = 0; r < SIZE; r++) {
+		bool rowWin = true; 
+		for (int c = 0; c < SIZE; c++) {
+			if (board[r][c] != token) rowWin = false;
+		}
+		if (rowWin) return WINNER;
+
+	}
+
+	for (int c = 0; c < SIZE; c++) {
+		bool colWin = true;
+		for (int r = 0; r < SIZE; r++) {
+			if (board[r][c] != token) colWin = false;
+		}
+		if (colWin) return WINNER;
+	}
+
+	bool diag1 = true;
+	for (int i = 0; i < SIZE; i++) {
+		if (board[i][i] != token) diag1 = false;
+	}
+	if (diag1) return WINNER;
+
+	bool diag2 = true;
+	for (int i = 0; i < SIZE; i++) {
+		if (board[i][SIZE - 1 - i] != token) diag2 = false;
+	}
+	if (diag2) return WINNER;
+
+	for (int r = 0; r < SIZE; r++) {
+		for (int c = 0; c < SIZE; c++) {
+			if (board[r][c] == '*') {
+				return SPACE_LEFT;
+			}
+		}
+
+	}
+
+	return NO_SPACE;
 }
 
 
